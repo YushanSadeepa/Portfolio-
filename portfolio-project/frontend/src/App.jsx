@@ -64,7 +64,7 @@ import { DiMsqlServer, DiJava } from "react-icons/di";
 /* CONFIG                                                             */
 /* ------------------------------------------------------------------ */
 
-const API_URL = "http://localhost:5000/api/contact";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/contact";
 
 const NAV_LINKS = [
   { id: "about", label: "About" },
@@ -151,7 +151,7 @@ const SKILL_ICON_MAP = {
   "SQL": { icon: TbSql, color: "#4479A1" },
   // Machine Learning & Data Science
   "Scikit-learn": { icon: SiScikitlearn, color: "#F7931E" },
-  "Pandas": { icon: SiPandas, color: "#150458" },
+  "Pandas": { icon: SiPandas, color: "#A5B4FC" },
   "NumPy": { icon: SiNumpy, color: "#4DABCF" },
   "Data Analysis": { icon: BarChart3 },
   // Web Development
@@ -1002,7 +1002,7 @@ function CoverImage({ src, alt }) {
 
 function ProjectCard({ project, onOpenDemo }) {
   return (
-    <GlowCard className={"overflow-hidden flex flex-col " + (project.size === "lg" ? "md:col-span-2" : "")}>
+    <GlowCard className="overflow-hidden flex flex-col">
       <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-zinc-950">
         <CoverImage src={project.cover} alt={`${project.title} cover`} />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/10 to-transparent" />
@@ -1236,9 +1236,20 @@ export default function App() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const statusTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (statusTimerRef.current) {
+      clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
     setStatus("sending");
     setStatusMessage("");
 
@@ -1260,10 +1271,14 @@ export default function App() {
       }
     } catch (err) {
       setStatus("error");
-      setStatusMessage("Couldn't reach the server. Is the backend running on port 5000?");
+      setStatusMessage("Couldn't reach the server. Please try again later.");
     }
 
-    setTimeout(() => setStatus("idle"), 5000);
+    statusTimerRef.current = setTimeout(() => {
+      setStatus("idle");
+      setStatusMessage("");
+      statusTimerRef.current = null;
+    }, 5000);
   };
 
   return (

@@ -19,6 +19,8 @@ Open `.env` and fill in your real Gmail credentials:
 PORT=5000
 EMAIL_USER=yourgmailaddress@gmail.com
 EMAIL_PASS=your16digitapppassword
+CONTACT_TO=yourgmailaddress@gmail.com
+FRONTEND_URL=http://localhost:5173
 ```
 
 **Important:** `EMAIL_PASS` must be a Gmail **App Password**, not your normal
@@ -43,6 +45,7 @@ In a **second terminal**:
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
@@ -75,9 +78,11 @@ portfolio-project/
     ├── vite.config.js
     ├── tailwind.config.js
     ├── postcss.config.js
+    ├── .env.example
     ├── .gitignore
     ├── public/
-    │   └── favicon.svg
+    │   ├── favicon.svg
+    │   └── profile.png
     └── src/
         ├── main.jsx
         ├── App.jsx
@@ -87,8 +92,8 @@ portfolio-project/
 ## Adding your profile photo
 
 The hero section shows a circular profile photo with a gradient ring.
-Drop your image into `frontend/public/` and name it `profile.jpg`
-(or edit the `src="/profile.jpg"` in `src/App.jsx` to match a different
+Drop your image into `frontend/public/` and name it `profile.png`
+(or edit the `src="/profile.png"` in `src/App.jsx` to match a different
 filename/extension). A square image, at least 400x400px, crops best.
 If no image is found, it automatically falls back to a "YS" initials
 avatar, so the layout never breaks.
@@ -127,11 +132,13 @@ Then just add `"Tailwind CSS"` to that project's `tech` array.
 
 ## Notes before deploying
 
-- CORS in `backend/server.js` is currently locked to
-  `http://localhost:5173`. Update the `origin` value to your production
-  frontend URL before going live.
-- Swap the placeholder GitHub/LinkedIn URLs in `frontend/src/App.jsx`
-  (`SOCIALS` array) for your real profile links.
+- Set `FRONTEND_URL` in the backend environment to your production frontend
+  URL (comma-separated if you have multiple domains) — it defaults to
+  `http://localhost:5173`.
+- Set `VITE_API_URL` in the frontend environment to your deployed backend
+  contact endpoint (e.g. `https://your-api.onrender.com/api/contact`).
+- Set `CONTACT_TO` in the backend environment if you want contact form emails
+  sent to an address other than the default.
 - The "Download CV" button is a placeholder (`href="#"`) — drop your actual
   CV file into `frontend/public/` and point the link at it, e.g.
   `href="/Yushan_Sadeepa_CV.pdf"` with the `onClick` handler removed.
