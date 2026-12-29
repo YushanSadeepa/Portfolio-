@@ -105,7 +105,16 @@ import { DiMsqlServer, DiJava } from "react-icons/di";
 /* CONFIG                                                             */
 /* ------------------------------------------------------------------ */
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api/contact";
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000" : ""))
+  .trim()
+  .replace(/\/+$/, "");
+
+// Support either a base URL (https://api.example.com) or a full endpoint (.../api/contact)
+const API_URL = RAW_API_BASE
+  ? RAW_API_BASE.endsWith("/api/contact")
+    ? RAW_API_BASE
+    : `${RAW_API_BASE}/api/contact`
+  : "";
 
 const NAV_LINKS = [
   { id: "about", label: "About" },
@@ -1559,6 +1568,12 @@ export default function App() {
     }
     setStatus("sending");
     setStatusMessage("");
+
+    if (!API_URL) {
+      setStatus("error");
+      setStatusMessage("Contact API URL is not configured. Please set VITE_API_URL.");
+      return;
+    }
 
     try {
       const res = await fetch(API_URL, {

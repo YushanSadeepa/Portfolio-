@@ -7,11 +7,16 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const CONTACT_TO = process.env.CONTACT_TO || "yushanaththanayake@gmail.com";
 
-// Allow comma-separated origins via FRONTEND_URL (defaults to local Vite dev server)
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+// Normalize origins by stripping trailing slashes so FRONTEND_URL matches reliably
+const normalizeOrigin = (value) => value.trim().replace(/\/+$/, "");
+
+// Allow local Vite dev server plus comma-separated origins via FRONTEND_URL
+const envOrigins = (process.env.FRONTEND_URL || "")
   .split(",")
-  .map((origin) => origin.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
+
+const allowedOrigins = Array.from(new Set(["http://localhost:5173", ...envOrigins]));
 
 // Needed when deployed behind a reverse proxy (Render, Railway, etc.) so req.ip is accurate
 app.set("trust proxy", 1);
@@ -20,12 +25,13 @@ app.use(
   cors({
     origin: (origin, callback) => {
       // Allow non-browser requests (e.g. curl, health checks) with no Origin header
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
     },
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "OPTIONS"],
+    credentials: true,
   })
 );
 app.use(express.json({ limit: "20kb" }));
@@ -101,9 +107,13 @@ function sanitizeHeader(value) {
   return String(value).replace(/[\r\n]+/g, " ").trim();
 }
 
-// Basic health check
+// Root & health check routes (prevents "Cannot GET /" on Render)
+app.get("/", (req, res) => {
+  res.status(200).json({ status: "ok", service: "portfolio-backend", health: "/api/health" });
+});
+
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.status(200).json({ status: "ok" });
 });
 
 app.post("/api/contact", contactRateLimiter, async (req, res) => {

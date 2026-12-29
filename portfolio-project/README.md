@@ -136,7 +136,7 @@ Then just add `"Tailwind CSS"` to that project's `tech` array.
   URL (comma-separated if you have multiple domains) — it defaults to
   `http://localhost:5173`.
 - Set `VITE_API_URL` in the frontend environment to your deployed backend
-  contact endpoint (e.g. `https://your-api.onrender.com/api/contact`).
+  base URL (e.g. `https://your-render-backend.onrender.com` — no trailing slash).
 - Set `CONTACT_TO` in the backend environment if you want contact form emails
   sent to an address other than the default.
 - The "Download CV" button is a placeholder (`href="#"`) — drop your actual
