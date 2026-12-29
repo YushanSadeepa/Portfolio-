@@ -39,6 +39,8 @@ import {
   BarChart3,
   Briefcase,
   Building,
+  ExternalLink,
+  Info,
 } from "lucide-react";
 import {
   SiReact,
@@ -61,6 +63,15 @@ import {
   SiPostman,
   SiJira,
   SiTrello,
+  SiNextdotjs,
+  SiTypescript,
+  SiPostgresql,
+  SiPrisma,
+  SiExpress,
+  SiFastapi,
+  SiPytorch,
+  SiOpencv,
+  SiDocker,
 } from "react-icons/si";
 
 import { TbBrandCSharp, TbSql, TbBrandVscode } from "react-icons/tb";
@@ -102,6 +113,45 @@ const PROJECTS = [
     githubUrl: "https://github.com/YushanSadeepa/Cinnamon-Trading-Platform---cinnaXchange.git",
   },
   {
+    id: "taskmanager",
+    title: "TaskManager",
+    subtitle: "Full-Stack Task Management Application",
+    category: "Full-Stack Platform",
+    description:
+      "A full-stack task management web application built with type-safe APIs, relational persistence, and automated testing for structured workflow tracking.",
+    tech: ["Next.js 14", "TypeScript", "PostgreSQL", "Prisma", "Express"],
+    highlights: [
+      "Server-state caching & responsive UI with TanStack Query",
+      "Relational data modeling with PostgreSQL & Prisma ORM",
+      "API & unit testing with Vitest & Supertest",
+    ],
+    size: "md",
+    cover: "/projects/task-manager-cover.jpg",
+  },
+  {
+    id: "people-counter-open-cv",
+    title: "People-Counter-Open-CV",
+    subtitle: "Computer Vision & Full-Stack App",
+    category: "AI / Computer Vision",
+    description:
+      "A full-stack people detection, tracking, and bidirectional counting web application with async background processing, interactive line setup, and annotated video playback.",
+    tech: ["FastAPI", "PyTorch", "OpenCV", "React", "Docker"],
+    highlights: [
+      "YOLO11n detection + ByteTrack IN/OUT counting",
+      "Multi-stage Dockerized FastAPI + React/TypeScript pipeline",
+    ],
+    size: "md",
+    cover: "/projects/people-counter-cover.jpeg",
+    note: "Render Free Tier (512 MB RAM) hosts the UI/API; full video inference is demonstrated in the local screen recording.",
+    demo: {
+      type: "iframe",
+      src: "https://drive.google.com/file/d/1nHbipQ0IIUX9E87LhlHR2eRgAFNZau-v/preview",
+      externalUrl: "https://drive.google.com/file/d/1nHbipQ0IIUX9E87LhlHR2eRgAFNZau-v/view?usp=sharing",
+    },
+    liveUrl: "https://people-counter-open-cv.onrender.com",
+    githubUrl: "https://github.com/YushanSadeepa/People-Counter-Open-CV.git",
+  },
+  {
     id: "susl-connect",
     title: "SUSL Connect Foods",
     subtitle: "Location-Based Food Ordering Platform",
@@ -131,7 +181,13 @@ const PROJECTS = [
   },
 ];
 
-const FILTERS = ["All", "Full-Stack Platform", "Web Platform", "Desktop Application"];
+const FILTERS = [
+  "All",
+  "Full-Stack Platform",
+  "AI / Computer Vision",
+  "Web Platform",
+  "Desktop Application",
+];
 
 const TECH_ICON_MAP = {
   "React": { icon: SiReact, color: "#61DAFB" },
@@ -146,6 +202,15 @@ const TECH_ICON_MAP = {
   "C#": { icon: TbBrandCSharp, color: "#9B4F96" },
   ".NET": { icon: SiDotnet, color: "#512BD4" },
   "SQL Server": { icon: DiMsqlServer, color: "#CC2927" },
+  "Next.js 14": { icon: SiNextdotjs, color: "#FFFFFF" },
+  "TypeScript": { icon: SiTypescript, color: "#3178C6" },
+  "PostgreSQL": { icon: SiPostgresql, color: "#60A5FA" },
+  "Prisma": { icon: SiPrisma, color: "#FFFFFF" },
+  "Express": { icon: SiExpress, color: "#FFFFFF" },
+  "FastAPI": { icon: SiFastapi, color: "#009688" },
+  "PyTorch": { icon: SiPytorch, color: "#EE4C2C" },
+  "OpenCV": { icon: SiOpencv, color: "#5C3EE8" },
+  "Docker": { icon: SiDocker, color: "#2496ED" },
 };
 
 const SKILL_ICON_MAP = {
@@ -678,8 +743,8 @@ function Hero({ theme = DEFAULT_THEME }) {
               Contact Me
             </button>
             <a
-              href="#"
-              onClick={(e) => e.preventDefault()}
+              href="/Yushan_Sadeepa.pdf"
+              download="Yushan_Sadeepa.pdf"
               className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2.5 rounded-full border border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-800/50 transition-colors"
             >
               <Download size={16} />
@@ -1014,7 +1079,7 @@ function CoverImage({ src, alt }) {
 
 function ProjectCard({ project, onOpenDemo }) {
   return (
-    <GlowCard className="overflow-hidden flex flex-col">
+    <GlowCard className="h-full overflow-hidden flex flex-col">
       <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-zinc-950">
         <CoverImage src={project.cover} alt={`${project.title} cover`} />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/10 to-transparent" />
@@ -1040,17 +1105,33 @@ function ProjectCard({ project, onOpenDemo }) {
             <p className="text-sm text-zinc-500 mt-1">{project.subtitle}</p>
           </div>
 
-          {project.githubUrl && (
-            <a
-              href={project.githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`View ${project.title} on GitHub`}
-              title="View source on GitHub"
-              className="shrink-0 w-9 h-9 rounded-full border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:border-violet-500/50 hover:bg-zinc-800/50 transition-colors"
-            >
-              <Github size={16} />
-            </a>
+          {(project.liveUrl || project.githubUrl) && (
+            <div className="shrink-0 flex items-center gap-2">
+              {project.liveUrl && (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open live demo for ${project.title}`}
+                  title={project.note ? `Live demo — ${project.note}` : "Open live demo"}
+                  className="w-9 h-9 rounded-full border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:border-cyan-500/50 hover:bg-zinc-800/50 transition-colors"
+                >
+                  <ExternalLink size={15} />
+                </a>
+              )}
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`View ${project.title} on GitHub`}
+                  title="View source on GitHub"
+                  className="w-9 h-9 rounded-full border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:border-violet-500/50 hover:bg-zinc-800/50 transition-colors"
+                >
+                  <Github size={16} />
+                </a>
+              )}
+            </div>
           )}
         </div>
 
@@ -1065,7 +1146,14 @@ function ProjectCard({ project, onOpenDemo }) {
           ))}
         </ul>
 
-        <div className="mt-6 flex flex-wrap gap-2">
+        {project.note && (
+          <p className="mt-4 flex items-start gap-2 rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-400 leading-relaxed">
+            <Info size={13} className="mt-0.5 text-amber-400/90 shrink-0" />
+            <span>{project.note}</span>
+          </p>
+        )}
+
+        <div className="mt-auto pt-6 flex flex-wrap gap-2">
           {project.tech.map((t) => (
             <TechBadge key={t} label={t} />
           ))}
@@ -1143,11 +1231,35 @@ function DemoModal({ project, onClose }) {
                 <iframe
                   src={project.demo.src}
                   title={`${project.title} interactive demo`}
-                  className="w-full h-full"
-                  allow="fullscreen"
+                  className="w-full h-full border-0"
+                  allow="autoplay; fullscreen"
                 />
               )}
             </div>
+
+            {(project.note || project.demo?.externalUrl) && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-zinc-800 bg-zinc-950/60 text-xs text-zinc-400">
+                {project.note ? (
+                  <p className="flex items-start gap-2">
+                    <Info size={13} className="mt-0.5 text-amber-400/90 shrink-0" />
+                    <span>{project.note}</span>
+                  </p>
+                ) : (
+                  <span />
+                )}
+                {project.demo?.externalUrl && (
+                  <a
+                    href={project.demo.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1.5 text-violet-300 hover:text-violet-200 transition-colors"
+                  >
+                    Open video
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}
@@ -1165,7 +1277,7 @@ function Projects() {
       <SectionHeading
         eyebrow="Projects"
         title="Featured work"
-        description="A mix of full-stack platforms and a desktop application, spanning real-time systems, data handling, and everyday tools."
+        description="A mix of full-stack platforms, AI/computer vision, and a desktop application, spanning real-time systems, data handling, and everyday tools."
       />
 
       <div className="flex flex-wrap gap-2 mb-8">
