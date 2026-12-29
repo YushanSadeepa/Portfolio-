@@ -1,5 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  DEFAULT_THEME,
+  getActiveSeasonalTheme,
+  getThemeOverrideFromUrl,
+} from "./seasonal/themes";
+import SeasonalCanvas from "./seasonal/SeasonalCanvas";
 import {
   Github,
   Linkedin,
@@ -453,26 +459,27 @@ function ParticleNetwork() {
 /* ANIMATED BACKGROUND                                                 */
 /* ------------------------------------------------------------------ */
 
-function AnimatedBackground() {
+function AnimatedBackground({ theme = DEFAULT_THEME }) {
   const shouldReduceMotion = useReducedMotion();
+  const blobColors = theme.blobs || DEFAULT_THEME.blobs;
 
   const blobs = [
     {
-      className: "w-[560px] h-[560px] bg-indigo-600/25 blur-[120px]",
+      className: `w-[560px] h-[560px] ${blobColors[0]} blur-[120px]`,
       style: { top: "-12%", left: "-10%" },
       animate: { x: [0, 90, -40, 0], y: [0, 70, -30, 0], scale: [1, 1.15, 0.95, 1] },
       duration: 26,
       delay: 0,
     },
     {
-      className: "w-[620px] h-[620px] bg-violet-600/20 blur-[130px]",
+      className: `w-[620px] h-[620px] ${blobColors[1]} blur-[130px]`,
       style: { top: "28%", right: "-14%" },
       animate: { x: [0, -70, 45, 0], y: [0, -55, 35, 0], scale: [1, 0.9, 1.12, 1] },
       duration: 30,
       delay: 2,
     },
     {
-      className: "w-[480px] h-[480px] bg-cyan-500/20 blur-[110px]",
+      className: `w-[480px] h-[480px] ${blobColors[2]} blur-[110px]`,
       style: { bottom: "-14%", left: "22%" },
       animate: { x: [0, 55, -65, 0], y: [0, -45, 55, 0], scale: [1, 1.1, 0.92, 1] },
       duration: 28,
@@ -482,14 +489,14 @@ function AnimatedBackground() {
 
   return (
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-      {/* Interactive particle network — replaces the old static grid texture */}
-      <ParticleNetwork />
+      {/* Default interactive particle network or active seasonal animation */}
+      {theme.effect === "particles" ? <ParticleNetwork /> : <SeasonalCanvas theme={theme} />}
 
       {/* Drifting aurora-style gradient blobs */}
       {blobs.map((b, i) => (
         <motion.div
-          key={i}
-          className={"absolute rounded-full " + b.className}
+          key={`${theme.id}-${i}`}
+          className={"absolute rounded-full transition-colors duration-700 " + b.className}
           style={b.style}
           animate={shouldReduceMotion ? undefined : b.animate}
           transition={
@@ -601,7 +608,7 @@ function Navbar() {
 /* HERO                                                               */
 /* ------------------------------------------------------------------ */
 
-function Hero() {
+function Hero({ theme = DEFAULT_THEME }) {
   const [imgError, setImgError] = useState(false);
 
   return (
@@ -615,9 +622,14 @@ function Hero() {
           transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           className="md:col-span-2 rounded-3xl border border-zinc-800/80 bg-zinc-900/40 backdrop-blur-sm p-6 sm:p-10 flex flex-col justify-center"
         >
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-violet-300 bg-violet-500/10 border border-violet-500/20 rounded-full px-3 py-1 max-w-full mb-6">
+          <div
+            className={
+              "inline-flex items-center gap-2 text-xs font-medium border rounded-full px-3 py-1 max-w-full w-fit mb-6 transition-colors " +
+              (theme.badgeClass || DEFAULT_THEME.badgeClass)
+            }
+          >
             <Sparkles size={14} className="shrink-0" />
-            <span>Open to Software Engineering & Data roles</span>
+            <span>{theme.badge || DEFAULT_THEME.badge}</span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
@@ -1238,6 +1250,29 @@ export default function App() {
   const [statusMessage, setStatusMessage] = useState("");
   const statusTimerRef = useRef(null);
 
+  const urlOverride = useMemo(() => getThemeOverrideFromUrl(), []);
+  const detectedTheme = useMemo(() => getActiveSeasonalTheme(), []);
+  const [seasonalEnabled, setSeasonalEnabled] = useState(() => {
+    try {
+      return localStorage.getItem("portfolio-seasonal-enabled") !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const activeTheme = urlOverride || (seasonalEnabled ? detectedTheme : DEFAULT_THEME);
+  const toggleSeasonal = () => {
+    setSeasonalEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("portfolio-seasonal-enabled", String(next));
+      } catch {
+        /* localStorage unavailable */
+      }
+      return next;
+    });
+  };
+
   useEffect(() => {
     return () => {
       if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
@@ -1283,13 +1318,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-zinc-950 text-zinc-100 font-sans selection:bg-violet-500/30 selection:text-violet-200">
-      <AnimatedBackground />
+      <AnimatedBackground theme={activeTheme} />
 
       <div className="relative z-10">
         <Navbar />
 
       <main>
-        <Hero />
+        <Hero theme={activeTheme} />
         <About />
         <Education />
         <Experience />
@@ -1410,6 +1445,20 @@ export default function App() {
 
       <footer className="border-t border-zinc-800/80 py-8 px-4 sm:px-6 text-center text-xs text-zinc-500">
         <p>&copy; {new Date().getFullYear()} Yushan Sadeepa. All rights reserved.</p>
+        {detectedTheme.id !== "default" && !urlOverride && (
+          <button
+            type="button"
+            onClick={toggleSeasonal}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/60 px-3 py-1 text-[11px] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200 transition-colors"
+          >
+            <Sparkles size={12} className={seasonalEnabled ? "text-amber-300" : "text-zinc-500"} />
+            <span>
+              {seasonalEnabled
+                ? `${detectedTheme.name} theme active \u00b7 Turn off`
+                : `${detectedTheme.name} theme paused \u00b7 Turn on`}
+            </span>
+          </button>
+        )}
       </footer>
       </div>
     </div>
