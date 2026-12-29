@@ -1,11 +1,17 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const nodemailer = require("nodemailer");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const CONTACT_TO = process.env.CONTACT_TO || "yushanaththanayake@gmail.com";
+const RESEND_API_URL = "https://api.resend.com/emails";
+const RESEND_TIMEOUT_MS = 10000;
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || "").trim();
+const CONTACT_TO_EMAIL = (process.env.CONTACT_TO_EMAIL || "yushanaththanayake@gmail.com").trim();
+const rawFromEmail = (process.env.CONTACT_FROM_EMAIL || "onboarding@resend.dev").trim();
+const CONTACT_FROM_EMAIL = rawFromEmail.includes("<")
+  ? rawFromEmail
+  : `Portfolio Contact Form <${rawFromEmail}>`;
 
 // Normalize origins by stripping trailing slashes so FRONTEND_URL matches reliably
 const normalizeOrigin = (value) => value.trim().replace(/\/+$/, "");
@@ -36,23 +42,12 @@ app.use(
 );
 app.use(express.json({ limit: "20kb" }));
 
-// Create transporter once at startup instead of on every request
-const hasEmailConfig = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
-if (!hasEmailConfig) {
+// Warn at startup if Resend is not configured
+if (!RESEND_API_KEY) {
   console.warn(
-    "Warning: EMAIL_USER or EMAIL_PASS is not set. /api/contact will return 503 until configured."
+    "Warning: RESEND_API_KEY is not set. /api/contact will return 503 until configured."
   );
 }
-
-const transporter = hasEmailConfig
-  ? nodemailer.createTransport({
-      service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
-    })
-  : null;
 
 // Lightweight in-memory rate limiter for the contact form (max 5 requests / 15 min per IP)
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -143,7 +138,7 @@ app.post("/api/contact", contactRateLimiter, async (req, res) => {
     });
   }
 
-  if (!transporter) {
+  if (!RESEND_API_KEY) {
     return res.status(503).json({
       success: false,
       message: "Email service is not configured right now. Please try again later.",
@@ -151,35 +146,75 @@ app.post("/api/contact", contactRateLimiter, async (req, res) => {
   }
 
   const safeSubjectName = sanitizeHeader(rawName);
+  const safeReplyTo = sanitizeHeader(rawEmail);
   const safeNameHtml = escapeHtml(rawName);
   const safeEmailHtml = escapeHtml(rawEmail);
   const safeMessageHtml = escapeHtml(rawMessage).replace(/\r?\n/g, "<br/>");
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), RESEND_TIMEOUT_MS);
+
   try {
-    await transporter.sendMail({
-      from: `"Portfolio Contact Form" <${process.env.EMAIL_USER}>`,
-      to: CONTACT_TO,
-      replyTo: sanitizeHeader(rawEmail),
-      subject: `New portfolio message from ${safeSubjectName}`,
-      text: `Name: ${rawName}\nEmail: ${rawEmail}\n\nMessage:\n${rawMessage}`,
-      html: `
-        <div style="font-family: sans-serif; line-height: 1.6;">
-          <h2>New message from your portfolio</h2>
-          <p><strong>Name:</strong> ${safeNameHtml}</p>
-          <p><strong>Email:</strong> ${safeEmailHtml}</p>
-          <p><strong>Message:</strong></p>
-          <p>${safeMessageHtml}</p>
-        </div>
-      `,
+    const response = await fetch(RESEND_API_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: CONTACT_FROM_EMAIL,
+        to: [CONTACT_TO_EMAIL],
+        reply_to: safeReplyTo,
+        subject: `New portfolio message from ${safeSubjectName}`,
+        text: `Name: ${rawName}\nEmail: ${rawEmail}\n\nMessage:\n${rawMessage}`,
+        html: `
+          <div style="font-family: sans-serif; line-height: 1.6;">
+            <h2>New message from your portfolio</h2>
+            <p><strong>Name:</strong> ${safeNameHtml}</p>
+            <p><strong>Email:</strong> ${safeEmailHtml}</p>
+            <p><strong>Message:</strong></p>
+            <p>${safeMessageHtml}</p>
+          </div>
+        `,
+      }),
+      signal: controller.signal,
     });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      console.error("Resend API error:", {
+        status: response.status,
+        name: data?.name || "UnknownError",
+        message: data?.message || response.statusText || "Request rejected",
+      });
+      return res.status(502).json({
+        success: false,
+        message: "Unable to send your message right now. Please try again later.",
+      });
+    }
 
     return res.status(200).json({ success: true, message: "Message sent successfully!" });
   } catch (err) {
-    console.error("Nodemailer error:", err);
+    const isTimeout = err?.name === "AbortError";
+    console.error("Contact email send error:", {
+      type: isTimeout ? "TimeoutError" : err?.name || "Error",
+      message: err?.message || "Unexpected error",
+    });
+
+    if (isTimeout) {
+      return res.status(504).json({
+        success: false,
+        message: "Email service timed out. Please try again later.",
+      });
+    }
+
     return res.status(500).json({
       success: false,
       message: "Something went wrong while sending your message. Please try again later.",
     });
+  } finally {
+    clearTimeout(timeoutId);
   }
 });
 

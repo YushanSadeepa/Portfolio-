@@ -3,7 +3,7 @@
 A two-part portfolio project:
 
 - `frontend/` — React + Vite + Tailwind CSS + Framer Motion + Lucide Icons
-- `backend/` — Node.js + Express + Nodemailer contact-form API
+- `backend/` — Node.js + Express + Resend HTTPS API contact-form backend
 
 ## 1. Backend setup
 
@@ -13,19 +13,19 @@ npm install
 cp .env.example .env
 ```
 
-Open `.env` and fill in your real Gmail credentials:
+Open `.env` and fill in your Resend API key:
 
 ```
 PORT=5000
-EMAIL_USER=yourgmailaddress@gmail.com
-EMAIL_PASS=your16digitapppassword
-CONTACT_TO=yourgmailaddress@gmail.com
+RESEND_API_KEY=re_your_resend_api_key
+CONTACT_TO_EMAIL=yushanaththanayake@gmail.com
+CONTACT_FROM_EMAIL=onboarding@resend.dev
 FRONTEND_URL=http://localhost:5173
 ```
 
-**Important:** `EMAIL_PASS` must be a Gmail **App Password**, not your normal
-login password. Generate one at:
-Google Account → Security → 2-Step Verification (must be enabled) → App Passwords.
+Create an API key at https://resend.com/api-keys. For production sending to
+any recipient, verify a domain in Resend and set `CONTACT_FROM_EMAIL` to an
+address on that domain (otherwise `onboarding@resend.dev` is used for testing).
 
 Run the backend:
 
@@ -137,11 +137,9 @@ Then just add `"Tailwind CSS"` to that project's `tech` array.
   `http://localhost:5173`.
 - Set `VITE_API_URL` in the frontend environment to your deployed backend
   base URL (e.g. `https://your-render-backend.onrender.com` — no trailing slash).
-- Set `CONTACT_TO` in the backend environment if you want contact form emails
-  sent to an address other than the default.
-- The "Download CV" button is a placeholder (`href="#"`) — drop your actual
-  CV file into `frontend/public/` and point the link at it, e.g.
-  `href="/Yushan_Sadeepa_CV.pdf"` with the `onClick` handler removed.
-- Gmail's SMTP can be flaky for bulk sending; for higher-volume production
-  use consider a transactional email service (Resend, SendGrid, Postmark)
-  as a drop-in replacement for the Nodemailer transporter.
+- Set `CONTACT_TO_EMAIL` in the backend environment if you want contact form
+  emails sent to an address other than the default.
+- Set `CONTACT_FROM_EMAIL` to a verified sender address in Resend (defaults to
+  `onboarding@resend.dev` for testing).
+- Set `RESEND_API_KEY` in the backend environment to send emails over HTTPS
+  (works on Render Free tier where outbound SMTP ports are blocked).
